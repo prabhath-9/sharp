@@ -1,0 +1,44 @@
+package com.sharp.common.response;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.Instant;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+/**
+ * Uniform response envelope returned by every endpoint.
+ *
+ * @param <T> payload type
+ */
+@Getter
+@Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class ApiResponse<T> {
+
+    private final boolean success;
+    private final String message;
+    private final T data;
+    private final String errorCode;
+    private final List<ApiError> errors;
+    @Builder.Default
+    private final Instant timestamp = Instant.now();
+
+    public static <T> ApiResponse<T> ok(T data) {
+        return ApiResponse.<T>builder().success(true).data(data).build();
+    }
+
+    public static <T> ApiResponse<T> ok(String message, T data) {
+        return ApiResponse.<T>builder().success(true).message(message).data(data).build();
+    }
+
+    public static <T> ApiResponse<T> created(String message, T data) {
+        return ApiResponse.<T>builder().success(true).message(message).data(data).build();
+    }
+
+    public static ApiResponse<Void> error(String message, String errorCode, List<ApiError> errors) {
+        return ApiResponse.<Void>builder()
+                .success(false).message(message).errorCode(errorCode).errors(errors)
+                .build();
+    }
+}

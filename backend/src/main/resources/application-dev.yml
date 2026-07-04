@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${SHARP_DB_HOST:localhost}:${SHARP_DB_PORT:3306}/${SHARP_DB_NAME:sharp}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${SHARP_DB_USER:root}
+    password: ${SHARP_DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update          # dev convenience; schema.sql is the canonical design
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+    show-sql: false
+
+logging:
+  level:
+    com.sharp: DEBUG
+    org.hibernate.SQL: INFO
