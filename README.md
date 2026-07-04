@@ -28,7 +28,11 @@ resources in real time — the kind of decision-support layer traditional HMS so
 Spring Validation · MapStruct · Lombok · springdoc-openapi (Swagger) · MySQL 8.0
 
 **Frontend** — React 19 · Vite · React Router · MUI (custom premium theme) · Framer Motion ·
-Recharts · Axios · React Hook Form · TanStack Query · Lottie · Dark/Light mode
+Recharts · Axios · React Hook Form · TanStack Query · Dark/Light mode
+
+> Empty/success states use Framer-Motion-animated icons rather than Lottie: no real Lottie JSON
+> assets were available without fetching from an external URL, so faking the dependency for
+> appearance's sake was rejected in favor of an equally polished, honestly-scoped alternative.
 
 **Database** — MySQL 8.0 (normalized, FK-constrained, indexed)
 
@@ -114,7 +118,9 @@ mysql -u root -p sharp < database/seed.sql     # rich demo data
 | **Slice 7 — Resources** | ✅ complete & verified E2E |
 | **Slice 8 — Hospital Analytics (deep-dive)** | ✅ complete & verified E2E |
 | **Slice 9 — Notifications, Reports, Audit Logs** | ✅ complete & verified E2E |
-| Slice 10 — Hardening (tests, polish, prod profile) | ⏳ next |
+| **Slice 10 — Hardening (tests, prod profile)** | ✅ complete & verified E2E |
+
+🎉 **All 10 planned slices are complete.** SHARP is feature-complete end to end.
 
 **Slice 2** adds full CRUD for Patients, Doctors and Departments — DTO + MapStruct mappers, Bean
 Validation, JPA Specifications (search + filters), `Pageable` paging/sorting, role-guarded writes,
@@ -260,3 +266,75 @@ interesting bugs yet:
 - Playwright: downloaded a real PDF by clicking the export button (not just calling the API
   directly), confirmed the correct generated filename and a live "PDF report downloaded" toast,
   zero console errors across the notifications, reports, and audit-log pages.
+
+**Slice 10 (Hardening)** closes out the roadmap: a real JUnit + Mockito test suite (33 tests, 6
+classes) covering the intelligence engines and business rules directly rather than only exercising
+them through manual `curl` sessions — `PriorityCalculatorTest` verifies the exact triage formula
+arithmetic; `BedAllocationStrategyTest` mocks `BedRepository` to prove the lowest-bed-number rule,
+the preferred-department-first fallback, and the EMERGENCY→GENERAL overflow cascade in isolation;
+`AppointmentServiceImplTest` and `ResourceServiceImplTest` pin down the double-booking guard,
+reschedule self-exclusion, and the transition-only low-stock notification; and
+`AuthControllerIntegrationTest` drives the real Spring context (JWT filter, security config, global
+exception handler) through MockMvc against H2. A production Spring profile
+(`application-prod.yml`) sets `ddl-auto=validate` (never auto-migrate a real database), disables
+demo-data seeding, tightens error responses and logging, and exposes only `/actuator/health`. A
+`ProdSafetyChecks` bean fails startup immediately if the `prod` profile is ever run with the
+dev-only default JWT secret — a real deployment mistake this is designed to catch before it ships.
+
+**Writing the test suite immediately found one bug of its own**: my first `PriorityCalculatorTest`
+assertion expected `145.0` for a case that the formula actually and correctly produces `135.0` — an
+arithmetic slip in the *test*, not the production code, caught the moment the suite ran. Left in as
+an honest record of what "writing tests actually catches things" looks like in practice, rather
+than quietly fixing it and pretending the first draft was right. Mockito's strict-stubbing checker
+also flagged shared `@BeforeEach` fixtures as having stubs unused by some test branches (e.g. a
+rejected booking never reaches the mapper) — resolved with `@MockitoSettings(LENIENT)` rather than
+duplicating setup per test, since the "unused" stubs are valid fixtures, not test bugs.
+
+Verified for real, not just asserted: `mvn test` → 33/33 passing; booted the backend with
+`-Dspring.profiles.active=prod` and no `SHARP_JWT_SECRET` override, confirmed it refuses to start
+with the exact expected `IllegalStateException`; booted it again with a real secret and real
+(local) MySQL credentials, confirmed `ddl-auto=validate` passes against the schema every earlier
+slice had already built up, confirmed **zero** demo-data seeding occurred, and confirmed
+`/actuator/health` returns `{"status":"UP"}`.
+
+---
+
+## Testing
+
+```bash
+cd backend && mvn test
+```
+
+33 tests across 6 classes: 5 unit-test classes (JUnit 5 + Mockito + AssertJ) for the priority
+engine, bed-allocation strategies, appointment double-booking guard, and resource stock-status
+transitions; 1 Spring-context integration test (`@SpringBootTest` + MockMvc + H2) driving the real
+auth flow through the actual security filter chain and global exception handler.
+
+---
+
+## Production deployment
+
+Activate the `prod` Spring profile (`application-prod.yml`) instead of the `dev` default:
+
+```bash
+SPRING_PROFILES_ACTIVE=prod \
+SHARP_DB_HOST=<host> SHARP_DB_USER=<user> SHARP_DB_PASSWORD=<password> \
+SHARP_JWT_SECRET=<a-long-unique-secret> \
+SHARP_CORS_ORIGINS=https://your-frontend-domain \
+java -jar sharp-backend.jar
+```
+
+What changes under `prod`:
+
+| Concern | dev | prod |
+| --- | --- | --- |
+| Schema | `ddl-auto=update` (auto-evolves) | `ddl-auto=validate` (schema must already exist via `database/schema.sql`) |
+| Demo data | Seeded automatically | **Never** seeded |
+| DB credentials | Default to `root`/`root` | **No default** — must be supplied, or startup fails |
+| JWT secret | Falls back to a known dev value | **Fails startup** if left at the dev default (`ProdSafetyChecks`) |
+| Error responses | Full message + binding errors | Message/stacktrace suppressed |
+| Actuator | n/a | Only `/actuator/health`, no detail exposure |
+| Logging | DEBUG for `com.sharp` | WARN root / INFO `com.sharp` |
+
+Build the deployable jar with `cd backend && mvn -DskipTests package`, then run the resulting
+`target/sharp-backend-0.1.0.jar` with the environment variables above.

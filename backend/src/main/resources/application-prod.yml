@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    # No insecure defaults in prod — these must be supplied by the environment.
+    url: jdbc:mysql://${SHARP_DB_HOST}:${SHARP_DB_PORT:3306}/${SHARP_DB_NAME:sharp}?useSSL=true&serverTimezone=UTC
+    username: ${SHARP_DB_USER}
+    password: ${SHARP_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # The schema must already exist (via database/schema.sql) — no silent
+      # auto-migration against a production database.
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+logging:
+  level:
+    root: WARN
+    com.sharp: INFO
+    org.hibernate.SQL: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+sharp:
+  seed:
+    # Demo data is a dev/demo convenience only — never auto-seed a production database.
+    enabled: false

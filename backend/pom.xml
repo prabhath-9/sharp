@@ -62,6 +62,12 @@
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
 
+        <!-- Ops: real /actuator/health for prod readiness/liveness checks -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Report export: Excel + PDF -->
         <dependency>
             <groupId>org.apache.poi</groupId>
