@@ -102,6 +102,7 @@ public class BedServiceImpl implements BedService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "ALLOCATE", entityType = "BED")
     public AllocationResponse allocate(AllocateBedRequest request) {
         Patient patient = patientRepository.findById(request.patientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient", "id", request.patientId()));
@@ -136,6 +137,7 @@ public class BedServiceImpl implements BedService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "RELEASE", entityType = "BED")
     public BedResponse release(Long id) {
         Bed bed = find(id);
         Optional<Admission> active = admissionRepository.findByBedIdAndStatus(id, AdmissionStatus.ADMITTED);

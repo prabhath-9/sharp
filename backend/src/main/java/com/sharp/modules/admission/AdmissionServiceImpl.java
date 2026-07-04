@@ -38,6 +38,7 @@ public class AdmissionServiceImpl implements AdmissionService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "DISCHARGE", entityType = "ADMISSION")
     public AdmissionResponse discharge(Long id) {
         Admission admission = find(id);
         if (admission.getStatus() == AdmissionStatus.DISCHARGED) {

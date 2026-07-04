@@ -1,6 +1,7 @@
 package com.sharp.modules.patient;
 
 import com.sharp.common.exception.ResourceNotFoundException;
+import com.sharp.modules.audit.Audited;
 import com.sharp.modules.patient.dto.PatientRequest;
 import com.sharp.modules.patient.dto.PatientResponse;
 import java.util.UUID;
@@ -35,6 +36,7 @@ public class PatientServiceImpl implements PatientService {
 
     @Override
     @Transactional
+    @Audited(action = "CREATE", entityType = "PATIENT")
     public PatientResponse create(PatientRequest request) {
         Patient patient = mapper.toEntity(request);
         patient.setActive(true);
@@ -56,6 +58,7 @@ public class PatientServiceImpl implements PatientService {
 
     @Override
     @Transactional
+    @Audited(action = "DEACTIVATE", entityType = "PATIENT")
     public void deactivate(Long id) {
         Patient patient = find(id);
         patient.setActive(false);

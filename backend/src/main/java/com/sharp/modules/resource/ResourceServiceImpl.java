@@ -82,6 +82,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "ADJUST_STOCK", entityType = "RESOURCE")
     public ResourceResponse adjust(Long id, AdjustQuantityRequest request) {
         Resource resource = find(id);
         ResourceStatus previousStatus = resource.getStatus();

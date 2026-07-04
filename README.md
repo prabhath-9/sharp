@@ -112,7 +112,9 @@ mysql -u root -p sharp < database/seed.sql     # rich demo data
 | Slice 5 — Smart Bed Allocation + Admissions/Transfers | ✅ complete & verified E2E |
 | **Slice 6 — Appointments** | ✅ complete & verified E2E |
 | **Slice 7 — Resources** | ✅ complete & verified E2E |
-| Slice 8 — Hospital Analytics (deep-dive) | ⏳ next |
+| **Slice 8 — Hospital Analytics (deep-dive)** | ✅ complete & verified E2E |
+| **Slice 9 — Notifications, Reports, Audit Logs** | ✅ complete & verified E2E |
+| Slice 10 — Hardening (tests, polish, prod profile) | ⏳ next |
 
 **Slice 2** adds full CRUD for Patients, Doctors and Departments — DTO + MapStruct mappers, Bean
 Validation, JPA Specifications (search + filters), `Pageable` paging/sorting, role-guarded writes,
@@ -209,3 +211,52 @@ correctly blocked from adjusting stock. Playwright pass caught a real bug the bu
 `"OUT_OF_STOCK".replace('_', ' ')` only replaces the *first* underscore in JS, so the status chip
 read "OUT OF_STOCK" — fixed with `replaceAll`, rebuilt, re-screenshotted to confirm "OUT OF STOCK"
 renders correctly.
+
+**Slice 8** is the analytics deep-dive the dashboard only hinted at: a configurable 7/30/90-day
+patient-registration trend, an admissions-vs-discharges comparison, doctor workload ranked across
+*every* doctor (not just one), a department **bed-occupancy heat map** (sequential-hue intensity
+per the dataviz skill's magnitude rule), an emergency waiting-time card (live queue average +
+historical time-to-resolution by severity), and resource utilization by category. All six pull from
+data the platform already has — nothing new to seed, just genuinely richer questions asked of
+Patient/Doctor/Department/Bed/EmergencyCase/Resource data already built up across Slices 2–7.
+
+Verified against MySQL: hand-checked the math for department occupancy (Cardiology 2/3 beds = 67%,
+correctly matches prior Slice-5 test state), confirmed divide-by-zero safety for a department with
+zero beds (renders `0%`/`—`, not `NaN` or a crash), confirmed waiting-time correctly reports 0
+minutes for a same-minute-resolved case rather than erroring. Playwright pass caught a real bug the
+build didn't: at exactly the 30-day range, the patient-trend chart's X-axis tick-skip logic only
+activated *above* 30 days, so all 30 daily labels rendered stacked on top of each other into an
+unreadable blob — fixed the boundary condition, rebuilt, re-screenshotted to confirm evenly-spaced,
+readable labels at 30 days (90-day range was screenshotted first and was already fine, which is
+what exposed that the bug was specific to the exact-30 boundary rather than the whole feature).
+
+**Slice 9** is the cross-cutting finish: a full Notification inbox on top of the entity introduced
+back in Slice 4 (list/unread-count/mark-read/mark-all-read, with the Topbar bell now wired to a
+real live count instead of the hardcoded `3` it shipped with since Slice 0); a genuine `@Audited`
++ Spring AOP aspect (`AuditAspect`) that records action/entity/user/IP after a handful of real
+mutation methods across Patients, Doctors, Beds, Emergency, Resources, Appointments and Admissions
+complete successfully — a representative slice of the app rather than blanket-instrumenting every
+method, matching how audit logging actually gets adopted incrementally on a real team; and Reports
+with a genuine **Strategy + Factory** for export — `ReportExporter` implementations for CSV (plain
+I/O), Excel (Apache POI), and PDF (Apache PDFBox, hand-laid-out text with page-overflow handling),
+resolved by `ReportExporterFactory` exactly like the bed-allocation and priority-rule strategies in
+earlier slices.
+
+Verified end-to-end against MySQL and in a live browser session, and this slice caught the most
+interesting bugs yet:
+- **A real 500 caught immediately in verification, not left for later**: `@PageableDefault(sort =
+  "timestamp,desc")` is invalid Spring syntax — the whole string is read as one property name, so
+  Spring looked for a field literally called `timestamp,desc` on `AuditLog` and threw
+  `PropertyReferenceException`. Fixed with the correct `sort = "timestamp", direction =
+  Sort.Direction.DESC`, confirmed no other controller had the same mistake, recompiled, re-verified.
+- **A suspected data-corruption bug that turned out to be a false alarm** — worth recording because
+  the process of *ruling it out* is as important as catching a real one: the exported Excel/PDF
+  reports appeared to mangle an em-dash character when inspected via `curl`/Python in this Windows
+  terminal. Traced it byte-by-byte: the `.java` source file, the compiled class, and the actual
+  bytes inside the downloaded `.xlsx` were all confirmed correct UTF-8 (`e2 80 94`) — the corruption
+  existed only in the Windows console's Cp1252 rendering of the *inspection tooling's* `print()`
+  output, never in the actual product artifact. Documented instead of "fixed," since fixing
+  something that isn't broken is its own kind of bug.
+- Playwright: downloaded a real PDF by clicking the export button (not just calling the API
+  directly), confirmed the correct generated filename and a live "PDF report downloaded" toast,
+  zero console errors across the notifications, reports, and audit-log pages.

@@ -12,5 +12,7 @@ public interface BedRepository extends JpaRepository<Bed, Long>, JpaSpecificatio
 
     long countByDepartmentIdAndStatus(Long departmentId, BedStatus status);
 
+    long countByDepartmentId(Long departmentId);
+
     boolean existsByDepartmentIdAndBedNumberIgnoreCase(Long departmentId, String bedNumber);
 }

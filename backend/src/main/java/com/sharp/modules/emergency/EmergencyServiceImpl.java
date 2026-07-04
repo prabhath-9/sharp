@@ -97,6 +97,7 @@ public class EmergencyServiceImpl implements EmergencyService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "ASSIGN_DOCTOR", entityType = "EMERGENCY_CASE")
     public EmergencyResponse assignDoctor(Long id, Long doctorId) {
         EmergencyCase emergencyCase = find(id);
         if (emergencyCase.getStatus() == EmergencyStatus.RESOLVED) {
@@ -118,6 +119,7 @@ public class EmergencyServiceImpl implements EmergencyService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "RESOLVE", entityType = "EMERGENCY_CASE")
     public EmergencyResponse resolve(Long id) {
         EmergencyCase emergencyCase = find(id);
         emergencyCase.setStatus(EmergencyStatus.RESOLVED);

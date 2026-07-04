@@ -55,6 +55,7 @@ public class DoctorServiceImpl implements DoctorService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "CREATE", entityType = "DOCTOR")
     public DoctorResponse create(DoctorRequest request) {
         if (doctorRepository.existsByLicenseNoIgnoreCase(request.licenseNo())) {
             throw new DuplicateResourceException("Doctor", "licenseNo", request.licenseNo());
@@ -90,6 +91,7 @@ public class DoctorServiceImpl implements DoctorService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "DELETE", entityType = "DOCTOR")
     public void delete(Long id) {
         doctorRepository.delete(find(id));
     }

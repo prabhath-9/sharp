@@ -22,10 +22,10 @@ export const NAV_ITEMS = [
   { label: 'Appointments', path: '/appointments', icon: EventAvailableRoundedIcon, ready: true, roles: [] },
   { label: 'Beds', path: '/beds', icon: HotelRoundedIcon, ready: true, roles: ['ADMIN', 'NURSE', 'RECEPTIONIST'] },
   { label: 'Resources', path: '/resources', icon: Inventory2RoundedIcon, ready: true, roles: ['ADMIN', 'NURSE', 'PHARMACIST'] },
-  { label: 'Analytics', path: '/analytics', icon: InsightsRoundedIcon, roles: [] },
-  { label: 'Notifications', path: '/notifications', icon: NotificationsRoundedIcon, roles: [] },
-  { label: 'Reports', path: '/reports', icon: DescriptionRoundedIcon, roles: ['ADMIN'] },
-  { label: 'Audit Logs', path: '/audit', icon: FactCheckRoundedIcon, roles: ['ADMIN'] },
+  { label: 'Analytics', path: '/analytics', icon: InsightsRoundedIcon, ready: true, roles: [] },
+  { label: 'Notifications', path: '/notifications', icon: NotificationsRoundedIcon, ready: true, roles: [] },
+  { label: 'Reports', path: '/reports', icon: DescriptionRoundedIcon, ready: true, roles: ['ADMIN'] },
+  { label: 'Audit Logs', path: '/audit', icon: FactCheckRoundedIcon, ready: true, roles: ['ADMIN'] },
 ];
 
 export const SIDEBAR_WIDTH = 264;

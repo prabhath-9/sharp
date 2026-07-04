@@ -18,8 +18,11 @@ import EmergencyQueuePage from './features/emergency/EmergencyQueuePage';
 import BedsPage from './features/beds/BedsPage';
 import AppointmentsPage from './features/appointments/AppointmentsPage';
 import ResourcesPage from './features/resources/ResourcesPage';
+import AnalyticsPage from './features/analytics/AnalyticsPage';
+import NotificationsPage from './features/notifications/NotificationsPage';
+import ReportsPage from './features/reports/ReportsPage';
+import AuditLogsPage from './features/audit/AuditLogsPage';
 import NotFoundPage from './features/misc/NotFoundPage';
-import ComingSoon from './components/ComingSoon';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,8 +53,8 @@ export default function App() {
                     <Route path="/doctors" element={<DoctorsPage />} />
                     <Route path="/departments" element={<DepartmentsPage />} />
                     <Route path="/appointments" element={<AppointmentsPage />} />
-                    <Route path="/analytics" element={<ComingSoon title="Hospital Analytics" slice="Slice 8" />} />
-                    <Route path="/notifications" element={<ComingSoon title="Notifications" slice="Slice 9" />} />
+                    <Route path="/analytics" element={<AnalyticsPage />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
 
                     <Route
                       path="/emergency"
@@ -81,7 +84,7 @@ export default function App() {
                       path="/reports"
                       element={
                         <RoleGuard roles={['ADMIN']}>
-                          <ComingSoon title="Reports" slice="Slice 9" />
+                          <ReportsPage />
                         </RoleGuard>
                       }
                     />
@@ -89,7 +92,7 @@ export default function App() {
                       path="/audit"
                       element={
                         <RoleGuard roles={['ADMIN']}>
-                          <ComingSoon title="Audit Logs" slice="Slice 9" />
+                          <AuditLogsPage />
                         </RoleGuard>
                       }
                     />

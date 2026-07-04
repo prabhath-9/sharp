@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppBar,
   Toolbar,
@@ -25,6 +26,7 @@ import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import { useColorMode } from '../app/ColorModeContext';
 import { useAuth } from '../auth/AuthContext';
+import { notificationsApi } from '../api/notificationsApi';
 
 function initials(name = '') {
   return name
@@ -41,6 +43,12 @@ export default function Topbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState(null);
+
+  const { data: unreadCount } = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: notificationsApi.unreadCount,
+    refetchInterval: 30_000,
+  });
 
   const handleLogout = () => {
     setAnchor(null);
@@ -90,8 +98,8 @@ export default function Topbar({ onMenuClick }) {
         </Tooltip>
 
         <Tooltip title="Notifications">
-          <IconButton>
-            <Badge badgeContent={3} color="error">
+          <IconButton onClick={() => navigate('/notifications')}>
+            <Badge badgeContent={unreadCount ?? 0} color="error" max={99}>
               <NotificationsRoundedIcon />
             </Badge>
           </IconButton>

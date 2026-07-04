@@ -87,6 +87,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     @Transactional
+    @com.sharp.modules.audit.Audited(action = "CANCEL", entityType = "APPOINTMENT")
     public AppointmentResponse cancel(Long id) {
         Appointment appointment = find(id);
         assertNotFinal(appointment);
